@@ -2,71 +2,170 @@
 
 > 把三台从 DHCP 自动获取改成固定 IP。这是 Hadoop 集群的硬性前提——所有配置都按主机名通信，IP 一旦变动整集群瘫痪。
 
----
-
-## 为什么必须做
-
-| 现状 | 问题 |
-| --- | --- |
-| DHCP 分配的 IP 会变 | 重启虚拟机后 IP 可能变，Hadoop 配置写死的地址全部失效 |
-| node1 / node2 都是 `.129` | 两台 IP 撞车，网络通信异常。这是克隆后 DHCP 租约残留导致的，配静态 IP 后自然消失 |
+> **VMware 没装 Tools，剪贴板不共享，长命令没法粘贴。** 所以本方案不需要粘贴：宿主机已起好临时文件服务，你在每台虚拟机里只敲**一条短命令**，脚本自动完成全部配置。
 
 ---
 
-## 目标规划
+## 工作原理
 
-| 主机 | 静态 IP | 网卡 | 网关 |
-| --- | --- | --- | --- |
-| master | `192.168.88.10` | ens33 | `192.168.88.2` |
-| node1 | `192.168.88.11` | ens33 | `192.168.88.2` |
-| node2 | `192.168.88.12` | ens33 | `192.168.88.2` |
+```
+宿主机 Windows (192.168.88.1)  ──HTTP 8000──>  虚拟机 (192.168.88.x)
+        提供 master.sh / node1.sh / node2.sh          下载后本地执行
+```
 
-> 静态 IP 用 `.10/.11/.12`，避开 DHCP 分配池（通常是 `.128`–`.254`），防止和其他设备抢地址。
+脚本自动完成（你不用管）：
+- 探测真实网卡名（不写死 ens33）
+- 探测真实网关（从当前路由自动拿，不用你确认）
+- 禁用 cloud-init 网络覆盖（防止重启后 IP 变回 DHCP）
+- 写 Netplan 静态 IP 配置 + 主机名 + 三台 hosts 映射
+- `netplan apply` 生效
 
 ---
 
-## 第 0 步：确认网关（在任意一台执行）
+## 前置：宿主机服务状态
+
+宿主机 HTTP 服务已在 `192.168.88.1:8000` 启动，提供三个脚本：
+
+| 脚本 | 对应虚拟机 | 目标 IP |
+| --- | --- | --- |
+| `master.sh` | master | 192.168.88.10 |
+| `node1.sh` | node1 | 192.168.88.11 |
+| `node2.sh` | node2 | 192.168.88.12 |
+
+**如果敲命令后报连接失败/超时**：Windows 防火墙拦了入站。用管理员权限运行 `scripts/bootstrap/allow-http-8000.ps1`（右键 → 以管理员身份运行 PowerShell，再执行脚本），然后重试。
+
+---
+
+## 操作顺序（重要）
+
+**一次只开一台虚拟机。** node1/node2 现在都占着 `.129`，同时开会让 HTTP 回包发错机器。按这个顺序：
+
+1. master（当前 `.128`，不冲突）→ 改完变 `.10` → 关机
+2. node1（当前 `.129`）→ 改完变 `.11` → 关机
+3. node2（当前 `.129`）→ 此时 node1 已关机不冲突 → 改完变 `.12`
+
+---
+
+## 第 1 步：每台虚拟机敲一条命令
+
+登录虚拟机终端（`hadoop` 用户），逐台执行对应命令。**命令手敲，约 50 字符，不需要粘贴。**
+
+### master 上敲
+
+```bash
+curl -sO http://192.168.88.1:8000/master.sh && sudo bash master.sh
+```
+
+### node1 上敲
+
+```bash
+curl -sO http://192.168.88.1:8000/node1.sh && sudo bash node1.sh
+```
+
+### node2 上敲
+
+```bash
+curl -sO http://192.168.88.1:8000/node2.sh && sudo bash node2.sh
+```
+
+`sudo` 会提示输入 `hadoop` 用户密码，输入即可（密码不回显，正常）。
+
+**预期输出**（以 master 为例）：
+
+```
+Detected NIC=ens33 GW=192.168.88.2 -> master (192.168.88.10)
+DONE: master -> 192.168.88.10
+master   inet 192.168.88.10/24 ...
+```
+
+第一行是脚本自动探测到的网卡和网关。**如果 GW 不是 `192.168.88.2`，把这一行发给我**——脚本用的是你环境的真实网关，通常没问题，但值得核对。
+
+---
+
+## 第 2 步：如果 curl 报 "command not found"
+
+Ubuntu 最小化安装可能没装 curl。二选一（把命令里的 `master.sh` 换成 `node1.sh` / `node2.sh` 即可切换目标）：
+
+用 wget：
+
+```bash
+wget -q http://192.168.88.1:8000/master.sh && sudo bash master.sh
+```
+
+用 Python3（Ubuntu Server 一般自带）：
+
+```bash
+python3 -c "import urllib.request;urllib.request.urlretrieve('http://192.168.88.1:8000/master.sh','master.sh')" && sudo bash master.sh
+```
+
+---
+
+## 第 3 步：验证
+
+每台执行：
+
+```bash
+ip -br a | grep ens33
+```
+
+预期：master `.10`、node1 `.11`、node2 `.12`。
+
+验证外网：
+
+```bash
+ping -c 3 8.8.8.8
+```
+
+验证主机名解析（master 上）：
+
+```bash
+getent hosts master node1 node2
+```
+
+预期三行分别解析到 `.10` / `.11` / `.12`。
+
+---
+
+## 第 4 步：三台互通验收
+
+三台都开机后，在 master 上执行：
+
+```bash
+ping -c 3 node1
+ping -c 3 node2
+```
+
+全通即可。任何一台不通，把现象发我。
+
+---
+
+## 完成判定
+
+- [ ] 三台 IP 分别是 `.10` / `.11` / `.12`
+- [ ] 三台都能 ping 通外网
+- [ ] `getent hosts` 三台解析正确
+- [ ] 三台互相 ping 全通
+- [ ] cloud-init 网络覆盖已禁用（脚本已处理）
+
+全部打勾后告诉我，进入 STEP-02（SSH 免密）。
+
+---
+
+## 备选：手动配置（HTTP 服务不可用时）
+
+如果 HTTP 方案彻底不通，退回手动方式——需手敲多行，只作为最后手段。
+
+每台执行（以 master 为例，另两台把 IP 换成 `.11` / `.12`），网关先按第 0 步确认：
 
 ```bash
 ip route | grep default
 ```
 
-预期输出：
-
 ```
-default via 192.168.88.2 dev ens33 proto dhcp src 192.168.88.128 metric 100
-```
-
-- 中间的 `192.168.88.2` 就是网关。
-- **如果显示的不是 `.2`，停下来把输出发给我**——我改完配置你再往下走。网关填错会导致断网。
-
----
-
-## 第 1 步：禁用 cloud-init 网络覆盖（三台都要做，关键）
-
-**这一步不能跳过。** Ubuntu Server 24.04 默认启用 cloud-init，它会在每次启动时重新生成网络配置，把你手写的静态 IP 覆盖掉。表现是：配好后当时能用，重启虚拟机 IP 又变回 DHCP。
-
-在每台虚拟机的终端执行：
-
-```bash
-sudo tee /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg >/dev/null <<'EOF'
-network: {config: disabled}
-EOF
-```
-
-看到无报错即可。
-
----
-
-## 第 2 步：写入静态 IP 配置（三台分别做）
-
-下面命令会**删除现有 netplan 配置并写入新配置**，整段复制粘贴到终端，一次回车执行完。
-
-### 在 master 上执行
-
-```bash
 sudo rm -f /etc/netplan/*.yaml
-sudo tee /etc/netplan/00-static.yaml >/dev/null <<'EOF'
+sudo mkdir -p /etc/cloud/cloud.cfg.d
+sudo sh -c 'echo "network: {config: disabled}" > /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg'
+sudo sh -c 'cat > /etc/netplan/00-static.yaml <<EOF
 network:
   version: 2
   ethernets:
@@ -78,137 +177,9 @@ network:
           via: 192.168.88.2
       nameservers:
         addresses: [8.8.8.8, 114.114.114.114]
-EOF
-sudo chmod 600 /etc/netplan/00-static.yaml
+EOF'
 sudo netplan apply
 ```
-
-### 在 node1 上执行
-
-```bash
-sudo rm -f /etc/netplan/*.yaml
-sudo tee /etc/netplan/00-static.yaml >/dev/null <<'EOF'
-network:
-  version: 2
-  ethernets:
-    ens33:
-      dhcp4: false
-      addresses: [192.168.88.11/24]
-      routes:
-        - to: default
-          via: 192.168.88.2
-      nameservers:
-        addresses: [8.8.8.8, 114.114.114.114]
-EOF
-sudo chmod 600 /etc/netplan/00-static.yaml
-sudo netplan apply
-```
-
-### 在 node2 上执行
-
-```bash
-sudo rm -f /etc/netplan/*.yaml
-sudo tee /etc/netplan/00-static.yaml >/dev/null <<'EOF'
-network:
-  version: 2
-  ethernets:
-    ens33:
-      dhcp4: false
-      addresses: [192.168.88.12/24]
-      routes:
-        - to: default
-          via: 192.168.88.2
-      nameservers:
-        addresses: [8.8.8.8, 114.114.114.114]
-EOF
-sudo chmod 600 /etc/netplan/00-static.yaml
-sudo netplan apply
-```
-
-> **注意**：`sudo netplan apply` 执行时网络会短暂中断（1–2 秒），SSH 连接可能断一下，属正常现象。如果执行后终端卡住，等几秒重新连即可。
-
----
-
-## 第 3 步：验证静态 IP 生效
-
-每台执行：
-
-```bash
-ip a | grep ens33
-```
-
-预期看到 `inet 192.168.88.10/24`（master）、`.11`（node1）、`.12`（node2）。
-
-再验证网关和外网：
-
-```bash
-ip route | grep default
-ping -c 3 8.8.8.8
-```
-
-三台都能 ping 通外网即成功。
-
----
-
-## 第 4 步：配置 hosts（三台内容完全相同）
-
-每台执行：
-
-```bash
-sudo tee -a /etc/hosts >/dev/null <<'EOF'
-
-192.168.88.10  master
-192.168.88.11  node1
-192.168.88.12  node2
-EOF
-```
-
-验证：
-
-```bash
-cat /etc/hosts
-```
-
-末尾应出现三行主机名映射。
-
----
-
-## 第 5 步：验证三台互通（关键验收）
-
-在 **master** 上执行：
-
-```bash
-ping -c 3 node1
-ping -c 3 node2
-```
-
-在 **node1** 上执行：
-
-```bash
-ping -c 3 master
-ping -c 3 node2
-```
-
-在 **node2** 上执行：
-
-```bash
-ping -c 3 master
-ping -c 3 node1
-```
-
-**全部能通**才进入下一步。任何一台不通，先别往下走，把现象发我。
-
----
-
-## 完成判定
-
-- [ ] 三台 IP 分别是 `.10` / `.11` / `.12`
-- [ ] 三台都能 ping 通外网
-- [ ] 三台 `/etc/hosts` 都有主机名映射
-- [ ] 三台互相 ping 全通
-- [ ] cloud-init 网络覆盖已禁用
-
-全部打勾后，告诉我，进入 STEP-02（SSH 免密）。
 
 ---
 
@@ -216,8 +187,10 @@ ping -c 3 node1
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| `netplan apply` 报错 "Cannot find unique matching interface" | 网卡名写错 | `ip a` 重新确认网卡名，把 `ens33` 全部替换成实际名字 |
-| 配完后重启 IP 又变回 DHCP | cloud-init 覆盖了配置 | 第 1 步没做，或没做全三台，补做后重新写入 |
-| node2 ping node1 不通但反方向通 | node1 防火墙拦截 | 暂时 `sudo ufw disable` 后重试（集群内网的临时措施） |
-| 三台互相都 ping 不通 | 网关填错或不在同一网段 | 把 `ip route` 和 `ip a` 输出发我 |
-| `sudo tee` 提示权限不足 | 用户不是 hadoop 或不在 sudo 组 | 确认登录用户，`whoami` 应为 hadoop |
+| curl 连接失败/超时 | Windows 防火墙拦了 8000 端口 | 管理员运行 `allow-http-8000.ps1` 后重试 |
+| `curl: command not found` | 最小化安装没 curl | 用第 2 步的 wget 或 Python3 方案 |
+| `Detected NIC=` 为空 | 默认路由异常 | 把 `ip route` 输出发我 |
+| 配完后重启 IP 又变回 DHCP | cloud-init 覆盖 | 脚本已处理；手动方案需确认禁用行执行成功 |
+| node2 ping node1 不通但反向通 | 防火墙拦截 | 临时 `sudo ufw disable` 后重试 |
+| 三台互相都 ping 不通 | 网关错或不同网段 | 把 `ip route` 和 `ip -br a` 输出发我 |
+| 提示 "address already in use" | 静态 IP 和另一台 DHCP 撞车 | 确认按操作顺序逐台执行，重启该虚拟机 |
