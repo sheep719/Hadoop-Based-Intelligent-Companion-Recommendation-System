@@ -13,11 +13,11 @@
 
 | 主机名 | IP | 角色 | CPU | 内存 | 磁盘 |
 | --- | --- | --- | --- | --- | --- |
-| `master` | 192.168.10.10 | NameNode + ResourceManager | 2 核 | 4 GB | 40 GB |
-| `node1` | 192.168.10.11 | SecondaryNameNode + DataNode + NodeManager | 2 核 | 4 GB | 40 GB |
-| `node2` | 192.168.10.12 | DataNode + NodeManager | 2 核 | 4 GB | 40 GB |
+| `master` | 192.168.88.10 | NameNode + ResourceManager | 2 核 | 4 GB | 40 GB |
+| `node1` | 192.168.88.11 | SecondaryNameNode + DataNode + NodeManager | 2 核 | 4 GB | 40 GB |
+| `node2` | 192.168.88.12 | DataNode + NodeManager | 2 核 | 4 GB | 40 GB |
 
-> 网关/子网按实际 VMware 网络确认（NAT 模式常见网关 192.168.10.2）。若你的网段不是 192.168.10.0/24，全局替换即可，但三台必须同段。
+> 网关/子网按实际 VMware 网络确认（NAT 模式常见网关 192.168.88.2）。若你的网段不是 192.168.88.0/24，全局替换即可，但三台必须同段。
 
 ## 2. 操作步骤
 
@@ -51,10 +51,10 @@ network:
   ethernets:
     ens33:                      # 网卡名以 ip a 查到的为准
       dhcp4: false
-      addresses: [192.168.10.10/24]
+      addresses: [192.168.88.10/24]
       routes:
         - to: default
-          via: 192.168.10.2     # 网关按实际填
+          via: 192.168.88.2     # 网关按实际填
       nameservers:
         addresses: [8.8.8.8, 114.114.114.114]
 ```
@@ -86,9 +86,9 @@ sudo vim /etc/hosts
 加入：
 
 ```
-192.168.10.10  master
-192.168.10.11  node1
-192.168.10.12  node2
+192.168.88.10  master
+192.168.88.11  node1
+192.168.88.12  node2
 ```
 
 ### 2.5 防火墙与时间

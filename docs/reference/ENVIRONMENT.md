@@ -6,9 +6,9 @@
 
 | 节点 | 主机名 | IP | 角色 | 内存/CPU/磁盘 |
 | --- | --- | --- | --- | --- |
-| Master | `master` | 192.168.10.10 | NameNode、ResourceManager | 4 GB / 2 核 / 40 GB |
-| Node1 | `node1` | 192.168.10.11 | SecondaryNameNode、DataNode、NodeManager | 4 GB / 2 核 / 40 GB |
-| Node2 | `node2` | 192.168.10.12 | DataNode、NodeManager | 4 GB / 2 核 / 40 GB |
+| Master | `master` | 192.168.88.10 | NameNode、ResourceManager | 4 GB / 2 核 / 40 GB |
+| Node1 | `node1` | 192.168.88.11 | SecondaryNameNode、DataNode、NodeManager | 4 GB / 2 核 / 40 GB |
+| Node2 | `node2` | 192.168.88.12 | DataNode、NodeManager | 4 GB / 2 核 / 40 GB |
 
 > IP 段可按实际网络替换，但三台必须在同一网段。
 
@@ -27,9 +27,9 @@
 | 端口 | 服务 | 访问地址 |
 | --- | --- | --- |
 | 9000 | HDFS RPC (`fs.defaultFS`) | `hdfs://master:9000` |
-| 9870 | NameNode Web | http://192.168.10.10:9870 |
-| 8088 | ResourceManager Web | http://192.168.10.10:8088 |
-| 9868 | SecondaryNameNode Web | http://192.168.10.11:9868 |
+| 9870 | NameNode Web | http://192.168.88.10:9870 |
+| 8088 | ResourceManager Web | http://192.168.88.10:8088 |
+| 9868 | SecondaryNameNode Web | http://192.168.88.11:9868 |
 | 22 | SSH | — |
 
 ## 4. 配置文件目标值

@@ -96,7 +96,7 @@ world   1
 
 ### 2.4 在 Web UI 交叉确认
 
-打开 http://192.168.10.10:8088，应看到刚完成的 job 记录（状态 SUCCEEDED）。这一步确认 YARN 调度确实发生，而非 local 模式。
+打开 http://192.168.88.10:8088，应看到刚完成的 job 记录（状态 SUCCEEDED）。这一步确认 YARN 调度确实发生，而非 local 模式。
 
 ### 2.5 失败时的 classpath 兜底
 

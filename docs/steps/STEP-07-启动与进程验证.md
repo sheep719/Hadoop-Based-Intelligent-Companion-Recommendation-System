@@ -52,9 +52,9 @@ hdfs dfsadmin -report
 
 浏览器打开（仅在虚拟机内网访问）：
 
-- NameNode：http://192.168.10.10:9870 → 应看到 Overview，Datanodes 数为 2
-- ResourceManager：http://192.168.10.10:8088 → Nodes 列表有 node1、node2
-- SecondaryNameNode：http://192.168.10.11:9868
+- NameNode：http://192.168.88.10:9870 → 应看到 Overview，Datanodes 数为 2
+- ResourceManager：http://192.168.88.10:8088 → Nodes 列表有 node1、node2
+- SecondaryNameNode：http://192.168.88.11:9868
 
 > 宿主机访问不了时先确认 VMware 网络模式与防火墙；不要在路由器上做端口映射暴露公网。
 

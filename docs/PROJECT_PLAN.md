@@ -54,7 +54,7 @@ flowchart TD
 | 项 | 内容 |
 | --- | --- |
 | 任务 | 三节点主机名/解析/SSH 免密/JDK 17/Hadoop 3.5.0；配置 master 后分发；首次格式化；启动 HDFS/YARN |
-| 输入 | 参考文档、3 台虚拟机（192.168.10.10/11/12） |
+| 输入 | 参考文档、3 台虚拟机（192.168.88.10/11/12） |
 | 输出 | 运行中的集群、`docs/CLUSTER_BASELINE.md` |
 | 关键动作 | 验证 `mapreduce.application.classpath` 是否能启动 MR 作业；跑通 WordCount |
 | Gate G0 | `jps` 进程分布正确；`dfsadmin -report` 显示 2 个 DataNode；WordCount 结果正确；9870/8088/9868 三页可访问 |
