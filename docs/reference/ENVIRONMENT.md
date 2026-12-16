@@ -16,7 +16,8 @@
 
 | 软件 | 版本 | 安装路径 |
 | --- | --- | --- |
-| OS | Ubuntu Server 22.04 / 24.04 | — |
+| 宿主机虚拟化 | VMware Workstation 25.0.1 | `D:\VMware\VMware workstrtion\vmware.exe`（注意路径拼写为 workstrtion） |
+| OS | Ubuntu Server 24.04.5 LTS | ISO：`D:\VM_ISO\ubuntu-24.04.5-live-server-amd64.iso` |
 | JDK | OpenJDK 17 | `/usr/lib/jvm/java-17-openjdk-amd64`（以 `readlink -f $(which java)` 为准） |
 | Hadoop | 3.5.0 | `/home/hadoop/app/hadoop` |
 | 运行用户 | `hadoop` | `/home/hadoop` |
