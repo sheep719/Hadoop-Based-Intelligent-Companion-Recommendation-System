@@ -21,6 +21,8 @@ curl -O http://192.168.88.1:8000/hadoop-setup.sh && bash hadoop-setup.sh
 
 脚本自动完成：从 `8001` 拉取安装包 → 字节数与 tar 完整性校验 → 解压到 `/home/hadoop/app/hadoop` → 实测 JAVA_HOME 并写入 `hadoop-env.sh`（绝对路径）→ 写 `.bashrc` → `scp -r` 分发到 node1/node2 并配好环境变量 → 三台 `hadoop version` 验证。
 
+> **当前终端提示**：脚本内 `source ~/.bashrc` 只作用于脚本子进程，不会改变你所在父终端的 PATH。执行完后在当前终端补一次 `source ~/.bashrc`（或重新登录），否则直接敲 `hdfs` / `start-dfs.sh` 会报 `command not found`。新开终端自动加载，无需重复处理。
+
 看到三行 `master -> Hadoop 3.5.0` / `node1 -> Hadoop 3.5.0` / `node2 -> Hadoop 3.5.0` 即完成，跳过下面 1.1–1.7。
 
 ---
@@ -131,7 +133,7 @@ for h in master node1 node2; do echo "== $h =="; ssh $h 'hadoop version | head -
 
 | 症状 | 处理 |
 | --- | --- |
-| `hadoop: command not found` | `.bashrc` 未 source，或 PATH 写错用户 |
+| `hadoop` / `hdfs`: command not found | 当前终端未加载新 PATH，执行 `source ~/.bashrc` 或重新登录；若仍失败检查是否写进 `/root/.bashrc` |
 | `hadoop version` 报 JAVA_HOME 错 | 检查 hadoop-env.sh 的绝对路径 |
 | scp  distrib 失败 | 回到 STEP-02 检查免密 SSH |
 | 磁盘不足 | `df -h` 检查，解压前需约 1 GB 空间 |
