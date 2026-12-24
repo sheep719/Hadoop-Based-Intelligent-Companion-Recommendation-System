@@ -36,8 +36,8 @@
 | STEP-01 | 已完成 | 2026-12-24 | 三台静态 IP `.10/.11/.12`、主机名、hosts，master ping 两节点 0% 丢包 |
 | STEP-02 | 已完成 | 2026-12-24 | 三台 openssh-server 就绪，master 免密登录三台验证通过 |
 | STEP-03 | 已完成 | 2026-12-24 | 三台 OpenJDK 17 安装完成，JAVA_HOME 一致 |
-| STEP-04 | 进行中 | 2026-12-24 | Hadoop 3.5.0 包与一键分发脚本已备，待用户在 master 执行 |
-| STEP-05 | 待开始 | — | — |
+| STEP-04 | 已完成 | 2026-12-24 | 三台 Hadoop 3.5.0 安装完成，hadoop-env.sh 绝对 JAVA_HOME |
+| STEP-05 | 进行中 | 2026-12-24 | 核心配置一键脚本已备，待用户在 master 执行 |
 | STEP-06 | 待开始 | — | — |
 | STEP-07 | 待开始 | — | — |
 | STEP-08 | 待开始 | — | — |

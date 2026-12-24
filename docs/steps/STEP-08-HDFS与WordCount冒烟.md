@@ -129,7 +129,7 @@ hadoop jar ... wordcount /wordcount/input /wordcount/output
 | --- | --- |
 | `ClassNotFoundException` | `mapreduce.application.classpath` 未展开，按 2.5 兜底 |
 | job 一直 ACCEPTED 不运行 | YARN 资源不足（内存 4 GB）；检查 nodemanager 日志 |
-| Reduce 阶段卡住/失败 | Shuffle 配置错误，回 STEP-05 核对属性名 `mapreduce.shuffle.class` |
+| Reduce 阶段卡住/失败 | Shuffle 配置错误，回 STEP-05 核对属性名 `yarn.nodemanager.aux-services.mapreduce_shuffle.class` |
 | 输出目录已存在 | `hdfs dfs -rm -r -f <output>` 后重跑 |
 | `fsck` 显示 1 副本 | `dfs.replication` 配置未分发或 DataNode 只有 1 个在线 |
 

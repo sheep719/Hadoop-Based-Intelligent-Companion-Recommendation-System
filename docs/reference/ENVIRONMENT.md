@@ -52,14 +52,14 @@
 | 属性 | 值 |
 | --- | --- |
 | `mapreduce.framework.name` | `yarn` |
-| `mapreduce.application.classpath` | `$HADOOP_HOME/share/hadoop/mapreduce/*:$HADOOP_HOME/share/hadoop/mapreduce/lib/*`（**须验证展开**，见 STEP-05） |
+| `mapreduce.application.classpath` | `/home/hadoop/app/hadoop/share/hadoop/mapreduce/*:/home/hadoop/app/hadoop/share/hadoop/mapreduce/lib/*`（绝对路径） |
 
 ### yarn-site.xml
 | 属性 | 值 |
 | --- | --- |
 | `yarn.resourcemanager.hostname` | `master` |
 | `yarn.nodemanager.aux-services` | `mapreduce_shuffle` |
-| `yarn.nodemanager.aux-services.mapreduce.shuffle.class` | `org.apache.hadoop.mapred.ShuffleHandler` |
+| `yarn.nodemanager.aux-services.mapreduce_shuffle.class` | `org.apache.hadoop.mapred.ShuffleHandler` |
 
 ### workers
 ```

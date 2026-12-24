@@ -9,6 +9,20 @@
 
 ---
 
+## 0. 一键路径（推荐）
+
+在 **master** 上以 `hadoop` 用户执行（无需 sudo）：
+
+```bash
+curl -O http://192.168.88.1:8000/hadoop-config.sh && bash hadoop-config.sh
+```
+
+脚本自动完成：写入 5 个配置文件（classpath 用绝对路径、ShuffleHandler 用下划线属性名）→ XML 语法自检 → 创建三台数据目录 → 分发配置 → 三台 md5 一致性校验。看到 `=== CONFIG READY ===` 即通过。
+
+下方第 1–3 节是逐项原理与手工操作方式，供核对与排障。
+
+---
+
 ## 1. 铁律
 
 1. **只在 master 改配置**，改完整体 `scp` 分发到 node1/node2。禁止单边修改——三台配置不一致是 DataNode 注册失败的第一大原因。
@@ -76,33 +90,23 @@
     </property>
     <property>
         <name>mapreduce.application.classpath</name>
-        <value>$HADOOP_HOME/share/hadoop/mapreduce/*:$HADOOP_HOME/share/hadoop/mapreduce/lib/*</value>
-        <description>MapReduce 运行时 classpath。注意：$HADOOP_HOME 在 XML 中不会被 shell 展开，需实测验证（见 2.3.1）。</description>
+        <value>/home/hadoop/app/hadoop/share/hadoop/mapreduce/*:/home/hadoop/app/hadoop/share/hadoop/mapreduce/lib/*</value>
+        <description>MapReduce 运行时 classpath，直接写绝对路径，避免变量展开问题（见 2.3.1）。</description>
     </property>
 </configuration>
 ```
 
-#### 2.3.1 已知坑（指导书没讲）：`$HADOOP_HOME` 不展开
+#### 2.3.1 已知坑（指导书没讲）：`$HADOOP_HOME` 在 XML 中不展开
 
-Hadoop 的 Configuration 在读取 XML 时，对 `$VAR` 的展开行为依赖版本和加载路径，**不保证** `$HADOOP_HOME` 被替换。表现是：WordCount 提交后报 `ClassNotFoundException` 或容器启动失败。
+Hadoop 的 `Configuration.substituteVars` 只展开 `${VAR}` 形式，不展开 `$VAR` 形式。若照抄 `$HADOOP_HOME/share/hadoop/mapreduce/*`，容器启动时 classpath 里会带着字面量 `$HADOOP_HOME`，表现为 `ClassNotFoundException` 或容器启动失败。
 
-**处理办法（按优先级）：**
+**本项目的做法**：直接写展开后的绝对路径（见上方配置），零不确定性，与 STEP-04 中 `hadoop-env.sh` 写绝对 `JAVA_HOME` 同理。
 
-1. 先按上面写法配置，进入 STEP-08 跑 WordCount 实测。
-2. 若失败，取 `hadoop classpath` 的输出，把结果整段粘进 `<value>`：
+**备选方案**（若集群路径变更）：取 `hadoop classpath` 的输出整段替换 `<value>`：
 
 ```bash
 hadoop classpath
-# 复制输出的完整内容，替换 mapreduce.application.classpath 的 value
 ```
-
-3. 或写成展开后的绝对路径：
-
-```xml
-<value>/home/hadoop/app/hadoop/share/hadoop/mapreduce/*:/home/hadoop/app/hadoop/share/hadoop/mapreduce/lib/*</value>
-```
-
-> 这一步的价值：指导书让"照抄即可"，但实测常失败。这里给出可验证的兜底方案。
 
 ### 2.4 yarn-site.xml — 资源管理
 
@@ -119,14 +123,18 @@ hadoop classpath
         <description>NodeManager 的 Shuffle 服务，MapReduce 必须项。</description>
     </property>
     <property>
-        <name>yarn.nodemanager.aux-services.mapreduce.shuffle.class</name>
+        <name>yarn.nodemanager.aux-services.mapreduce_shuffle.class</name>
         <value>org.apache.hadoop.mapred.ShuffleHandler</value>
-        <description>Shuffle 服务实现类。注意属性名是 mapreduce.shuffle.class（点号），不是 mapreduce_shuffle.class。</description>
+        <description>Shuffle 服务实现类。属性名中的 mapreduce_shuffle 必须与 aux-services 的服务名完全一致（下划线）。</description>
     </property>
 </configuration>
 ```
 
-> 指导书里该属性名写成 `mapreduce_shuffle.class`（下划线）是 PDF 提取导致的误差，Hadoop 3.5.0 正确名称是 `mapreduce.shuffle.class`。写错会导致 Shuffle 失败，Reduce 阶段拿不到数据。
+> **源码依据（Hadoop 3.5.0 `AuxServices.createServiceRecordFromConfiguration`）**：
+> ```java
+> String className = conf.get(String.format(YarnConfiguration.NM_AUX_SERVICE_FMT, sName));
+> ```
+> 其中 `NM_AUX_SERVICE_FMT = "yarn.nodemanager.aux-services.%s.class"`，`sName` 取自 `yarn.nodemanager.aux-services` 的值 `mapreduce_shuffle`。因此正确属性名是 **`yarn.nodemanager.aux-services.mapreduce_shuffle.class`**（下划线），与指导书一致。若把服务名写成点号形式，NodeManager 会找不到 ShuffleHandler 类，Reduce 阶段拿不到数据。
 
 ### 2.5 workers — 工作节点列表
 
@@ -196,7 +204,7 @@ xmlstarlet val $HADOOP_HOME/etc/hadoop/core-site.xml
 
 - [ ] 5 个配置文件都在 master 完成并经 `scp` 分发
 - [ ] 三台 md5sum 一致
-- [ ] 属性名无多余空格，`mapreduce.shuffle.class` 拼写正确
+- [ ] 属性名无多余空格，`yarn.nodemanager.aux-services.mapreduce_shuffle.class` 拼写正确
 - [ ] 数据目录已创建且属主为 hadoop
 - [ ] `workers` 只有 node1、node2 两行
 
