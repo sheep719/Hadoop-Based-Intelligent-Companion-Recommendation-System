@@ -31,7 +31,9 @@ if ! hdfs dfs -test -d "$PROFILE_DIR"; then
   exit 3
 fi
 
-if ! ROW=$(hdfs dfs -cat "$PROFILE_DIR/part-*" 2>/dev/null | awk -F '\t' -v u="$USER_ID" '$1 == u { print; exit }'); then
+# Do not exit early inside awk: closing the pipe makes hdfs dfs -cat fail with SIGPIPE
+# under pipefail. Read the whole (small) profile partition and keep the first match.
+if ! ROW=$(hdfs dfs -cat "$PROFILE_DIR/part-*" 2>/dev/null | awk -F '\t' -v u="$USER_ID" '$1 == u && !found { print; found = 1 }'); then
   echo "[ERROR] failed to read profile partition: $PROFILE_DIR" >&2
   exit 4
 fi
