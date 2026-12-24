@@ -97,7 +97,7 @@ hadoop jar /home/hadoop/jobs/companion-clean-1.0.0-SNAPSHOT.jar \
 2. Mapper 逐行解析 JSONL，校验必填字段、时间戳格式、`feedback ∈ {-1,0,1}`、`duration_sec >= 0` 与字典枚举；合法记录按 `(event_id, 输入偏移量)` 作为 Map 输出 Key，非法记录写 `<output>/invalid-m-*`（Mapper 侧）与 `<output>/invalid-r-*`（Reducer 侧）（附原因）。
 3. Reducer 以 `event_id` 分组、按偏移量升序，保留首条，其余按 `duplicate_event_id` 写入 invalid。分组依赖 `EventKeyWritable.hashCode()` 只基于 `eventId`，确保默认 HashPartitioner 把同一 event_id 的所有记录送到同一 reducer。
 
-**输出契约**：合法 TSV 10 列 `event_id, user_id, session_id, ts, event_type, content_id, topic, emotion, feedback, duration_sec`（空情绪写 `-`）；非法 2 列 `<原行>\t<原因>`。
+**输出契约**：合法 TSV 10 列 `event_id, user_id, session_id, ts, event_type, content_id, topic, emotion, feedback, duration_sec`（空情绪写 `-`）；非法隔离行在 Mapper 侧为 `<原始 JSONL>\t<原因>`，在 Reducer 侧为 `<合法 TSV 10 列>\tduplicate_event_id`（两类合计 400 行，仅供审计，不入下游）。
 
 **验收**：
 
@@ -219,7 +219,7 @@ hdfs dfs -cat /companion/recommend/dt=2026-12-16/part-* | head -5
 | CleanJob 报 `distributed cache file missing` 或字典空 | 确认 `/companion/_meta/dictionaries.json` 已上传且非空 |
 | `invalid_rows` 不等于 400 | 检查 `invalid-*` 路径而非 `invalid/part-*`；字典是否与生成器同源；`EventKeyWritable.hashCode()` 是否只依赖 eventId（否则重复 ID 被分到不同 reducer） |
 | `cat .../pairs/part-*` 报不存在 | MultipleOutputs 输出在同级的 `pairs-*` / `items-*`，不在子目录 |
-| AggregateJob `BAD_ROWS` 增长 | 输入误包含 `invalid/`；必须使用 `$CLEAN/part-*` 通配符 |
+| AggregateJob `BAD_ROWS` 增长 | 输入误包含 `invalid-*`；必须使用 `$CLEAN/part-*` 通配符 |
 | Similarity/Rank 报 `cache file missing` | 确认 `/companion/_tmp/dt=*/item_counts/part-r-00000` 等单 reducer 输出存在 |
 | 作业 OOM/容器被 kill | `-D companion.reducers=2`，或在 YARN 允许范围内调大容器内存 |
 | 结果含已消费内容 | 检查 ConsumedMapper 输入是否为 `$CLEAN/part-*` |

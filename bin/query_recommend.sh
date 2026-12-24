@@ -45,7 +45,8 @@ if [ -z "$ROWS" ]; then
 fi
 
 if [ "$FORMAT" = "json" ]; then
-  printf '%s\n' "$ROWS" | head -n "$TOP_N" | python3 -c '
+  # Consume the full stream: head would close the pipe early and trip pipefail.
+  printf '%s\n' "$ROWS" | awk -v n="$TOP_N" 'NR <= n' | python3 -c '
 import json, sys
 items = []
 for raw in sys.stdin:
@@ -66,7 +67,7 @@ print(json.dumps(items, ensure_ascii=False, indent=2))
   exit $?
 fi
 
-printf '%s\n' "$ROWS" | sort -t $'\t' -k4,4n | head -n "$TOP_N" | python3 -c '
+printf '%s\n' "$ROWS" | sort -t $'\t' -k4,4n | awk -v n="$TOP_N" 'NR <= n' | python3 -c '
 import sys
 print("rank  content_id  score   source       dt")
 print("----  ----------  ------  -----------  ----------")
