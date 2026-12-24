@@ -9,6 +9,20 @@
 
 ---
 
+## 0. 一键路径（推荐）
+
+在 **master** 上以 `hadoop` 用户执行：
+
+```bash
+curl -O http://192.168.88.1:8000/cluster-start.sh && bash cluster-start.sh
+```
+
+脚本按顺序启动 HDFS → YARN，等待 6 秒后输出三台 `jps`、`hdfs dfsadmin -report` 摘要、master 监听端口与 ClusterID。看到 `=== CLUSTER UP ===` 且 `Live datanodes: 2` 即通过。
+
+下方第 1 节是手工命令与逐项说明。
+
+---
+
 ## 1. 操作步骤
 
 ### 1.1 启动（master，hadoop 用户，顺序不能反）
