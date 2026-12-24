@@ -40,8 +40,8 @@
 | STEP-05 | 已完成 | 2026-12-24 | 5 个核心配置分发，三台 md5 一致，XML 语法通过 |
 | STEP-06 | 已完成 | 2026-12-24 | NameNode 首次格式化完成，ClusterID 已记入 `docs/CLUSTER_BASELINE.md` |
 | STEP-07 | 已完成 | 2026-12-24 | 三台 jps 符合角色规划，Live datanodes=2，9870/8088 监听正常 |
-| STEP-08 | 进行中 | 2026-12-24 | HDFS + WordCount 冒烟脚本已备，待用户在 master 执行 |
-| STEP-09 | 待开始 | — | — |
+| STEP-08 | 已完成 | 2026-12-24 | HDFS 读写/副本与 WordCount 冒烟通过，SMOKE PASS |
+| STEP-09 | 已完成 | 2026-12-24 | Maven 5 模块骨架 + common 公共类与 9 个单元测试，构建通过 |
 | STEP-10 | 待开始 | — | — |
 | STEP-11 | 待开始 | — | — |
 | STEP-12 | 待开始 | — | — |
