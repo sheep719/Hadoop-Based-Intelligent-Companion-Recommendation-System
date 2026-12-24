@@ -7,6 +7,6 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq openssh-server
 systemctl enable --now ssh
-systemctl is-active --active ssh
+systemctl is-active ssh
 
 echo "SSH READY on $(hostname) ($(ip -4 -brief addr show | awk '{print $3}' | head -n1))"
