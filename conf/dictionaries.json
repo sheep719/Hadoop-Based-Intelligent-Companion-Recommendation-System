@@ -1,0 +1,5 @@
+{
+  "topic": ["emotion_support", "daily_chat", "life_advice", "knowledge", "entertainment", "sleep_aid"],
+  "emotion": ["calm", "happy", "anxious", "low", "angry", "neutral"],
+  "event_type": ["view", "click", "feedback", "duration"]
+}

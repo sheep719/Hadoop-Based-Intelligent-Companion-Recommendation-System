@@ -9,6 +9,24 @@
 
 ---
 
+## 0. 一键路径（已由工程侧生成，用户只需上传 HDFS）
+
+生成器 `scripts/generate_events.py`、校验器 `scripts/validate_events.py` 与 `conf/dictionaries.json` 已完成并验证：
+
+- 两次生成 md5 一致：`18756ca3acd5defb819896484f4ace3a`
+- 校验结果：`total=19600 valid=19200 invalid=400`，非法行数与注入脏数据数精确相等
+- 生成数据存于 `data/raw/dt=2026-12-16/`（已被 `.gitignore` 排除，不入库），由 `conf/app.properties` + 固定 seed 可随时复现
+
+在 **master** 上执行一条命令下载并上传 HDFS：
+
+```bash
+curl -O http://192.168.88.1:8000/data-upload.sh && bash data-upload.sh
+```
+
+下方第 1–2 节是契约说明与本地复现命令。
+
+---
+
 ## 1. 数据契约（先定死，再生成）
 
 完整字段见 `TECHNICAL_DESIGN.md` §4。这里只强调三条容易被忽略的约束：
