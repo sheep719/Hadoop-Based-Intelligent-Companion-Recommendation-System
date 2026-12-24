@@ -46,7 +46,7 @@ bash /home/hadoop/scripts/run-pipeline.sh 2026-12-16
 ```
 /companion/raw/dt=*/events.jsonl (JSONL, 19600)
         │ CleanJob  [解析 + 字典校验 + event_id 去重]
-        ├──────────────────────────────► /companion/clean/dt=*/invalid/ (400, 非法隔离)
+        ├──────────────────────────────► /companion/clean/dt=*/invalid-* (400, 非法隔离)
         ▼
 /companion/clean/dt=*/part-* (TSV, 19200)
         │ AggregateJob  [按 (user_id, content_id) 聚合]
@@ -58,9 +58,9 @@ bash /home/hadoop/scripts/run-pipeline.sh 2026-12-16
         │
         ├─► RecommendJob 内部 5 阶段（均落在 /companion/_tmp/dt=*/）
         │     1. content_meta : aggregate → content_id, topic, positive_total
-        │     2. cooccur_raw  : clean → pairs/(正反馈 item 对) + items/(正反馈 item)
-        │     3. item_counts  : cooccur_raw/items → item, positive_user_count
-        │     4. similarity   : cooccur_raw/pairs + item_counts → a, b, cos_sim
+        │     2. cooccur_raw  : clean → pairs-*(正反馈 item 对) + items-*(正反馈 item)
+        │     3. item_counts  : cooccur_raw/items-* → item, positive_user_count
+        │     4. similarity   : cooccur_raw/pairs-* + item_counts → a, b, cos_sim
         │     5. rank         : clean + profile + content_meta + similarity → Top-N
         ▼
 /companion/recommend/dt=*/part-* (TSV, 5000)
@@ -94,20 +94,21 @@ hadoop jar /home/hadoop/jobs/companion-clean-1.0.0-SNAPSHOT.jar \
 **逻辑**：
 
 1. 从 HDFS `/companion/_meta/dictionaries.json` 加载枚举字典（可 `-D companion.dict=<path>` 覆盖）。
-2. Mapper 逐行解析 JSONL，校验必填字段、时间戳格式、`feedback ∈ {-1,0,1}`、`duration_sec >= 0` 与字典枚举；合法记录按 `(event_id, 输入偏移量)` 作为 Map 输出 Key，非法记录写 `<output>/invalid/part-*`（附原因）。
-3. Reducer 以 `event_id` 分组、按偏移量升序，保留首条，其余按 `duplicate_event_id` 写入 invalid。
+2. Mapper 逐行解析 JSONL，校验必填字段、时间戳格式、`feedback ∈ {-1,0,1}`、`duration_sec >= 0` 与字典枚举；合法记录按 `(event_id, 输入偏移量)` 作为 Map 输出 Key，非法记录写 `<output>/invalid-m-*`（Mapper 侧）与 `<output>/invalid-r-*`（Reducer 侧）（附原因）。
+3. Reducer 以 `event_id` 分组、按偏移量升序，保留首条，其余按 `duplicate_event_id` 写入 invalid。分组依赖 `EventKeyWritable.hashCode()` 只基于 `eventId`，确保默认 HashPartitioner 把同一 event_id 的所有记录送到同一 reducer。
 
 **输出契约**：合法 TSV 10 列 `event_id, user_id, session_id, ts, event_type, content_id, topic, emotion, feedback, duration_sec`（空情绪写 `-`）；非法 2 列 `<原行>\t<原因>`。
 
 **验收**：
 
 ```bash
-hdfs dfs -cat /companion/clean/dt=2026-12-16/part-* | wc -l          # 19200
-hdfs dfs -cat /companion/clean/dt=2026-12-16/invalid/part-* | wc -l  # 400
-# Counter: TOTAL_LINES=19600, VALID_SHAPE=19200, CLEAN_ROWS=19200, DUPLICATE_EVENT_ID+INVALID_FIELD=400
+hdfs dfs -cat /companion/clean/dt=2026-12-16/part-* | wc -l       # 19200
+hdfs dfs -cat /companion/clean/dt=2026-12-16/invalid-* | wc -l    # 400
+# Counter: TOTAL_LINES=19600, VALID_SHAPE=19333, CLEAN_ROWS=19200,
+#          INVALID_FIELD=267, DUPLICATE_EVENT_ID=133
 ```
 
-> 下游只读 `<clean>/part-*`，天然排除 `invalid/` 子目录。
+> Hadoop `MultipleOutputs` 的命名输出文件名是 `<name>-m-00000` / `<name>-r-00000`（与 `part-*` 同目录），不是 `<name>/part-*`。下游只读 `<clean>/part-*`，天然排除 `invalid-*`。
 
 ---
 
@@ -216,7 +217,8 @@ hdfs dfs -cat /companion/recommend/dt=2026-12-16/part-* | head -5
 | --- | --- |
 | `ClassNotFoundException: com.companion.common.*` | jar 未用 shaded 版本；重跑 `deploy-jobs.sh` 确认 jar 含 common 类 |
 | CleanJob 报 `distributed cache file missing` 或字典空 | 确认 `/companion/_meta/dictionaries.json` 已上传且非空 |
-| `invalid_rows` 不等于 400 | 检查字典是否与生成器同源、CleanJob 输入是否为原始分区 |
+| `invalid_rows` 不等于 400 | 检查 `invalid-*` 路径而非 `invalid/part-*`；字典是否与生成器同源；`EventKeyWritable.hashCode()` 是否只依赖 eventId（否则重复 ID 被分到不同 reducer） |
+| `cat .../pairs/part-*` 报不存在 | MultipleOutputs 输出在同级的 `pairs-*` / `items-*`，不在子目录 |
 | AggregateJob `BAD_ROWS` 增长 | 输入误包含 `invalid/`；必须使用 `$CLEAN/part-*` 通配符 |
 | Similarity/Rank 报 `cache file missing` | 确认 `/companion/_tmp/dt=*/item_counts/part-r-00000` 等单 reducer 输出存在 |
 | 作业 OOM/容器被 kill | `-D companion.reducers=2`，或在 YARN 允许范围内调大容器内存 |

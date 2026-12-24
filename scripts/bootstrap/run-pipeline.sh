@@ -39,7 +39,7 @@ done
 echo ">>> 1/4 CleanJob"
 hadoop jar "$JOBS/companion-clean-1.0.0-SNAPSHOT.jar" com.companion.clean.CleanJob "$RAW" "$CLEAN"
 CLEAN_LINES=$(hdfs dfs -cat "$CLEAN/part-*" | wc -l)
-INVALID_LINES=$(hdfs dfs -cat "$CLEAN/invalid/part-*" | wc -l)
+INVALID_LINES=$(hdfs dfs -cat "$CLEAN/invalid-*" | wc -l)
 assert_lines "clean_rows" "$CLEAN_LINES" "$EXPECTED_CLEAN"
 assert_lines "invalid_rows" "$INVALID_LINES" "$EXPECTED_INVALID"
 

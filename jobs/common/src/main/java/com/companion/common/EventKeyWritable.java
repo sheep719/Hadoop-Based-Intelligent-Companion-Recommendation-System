@@ -51,9 +51,13 @@ public final class EventKeyWritable implements WritableComparable<EventKeyWritab
         return offset == other.offset && eventId.equals(other.eventId);
     }
 
+    /**
+     * Hash by eventId ONLY: Hadoop's default HashPartitioner calls key.hashCode(),
+     * so mixing offset here would scatter duplicate event IDs across reducers.
+     */
     @Override
     public int hashCode() {
-        return 31 * eventId.hashCode() + Long.hashCode(offset);
+        return eventId.hashCode();
     }
 
     /** Groups all records sharing the same event_id into one Reducer call. */

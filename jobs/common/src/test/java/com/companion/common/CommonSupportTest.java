@@ -63,6 +63,8 @@ class CommonSupportTest {
         assertTrue(b.compareTo(a) < 0);
         assertTrue(a.compareTo(c) < 0);
         assertEquals(0, new EventKeyWritable.EventIdGroupingComparator().compare(a, b));
+        // Same event_id must share a hash so HashPartitioner routes them to one reducer.
+        assertEquals(a.hashCode(), b.hashCode());
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         a.write(new DataOutputStream(out));

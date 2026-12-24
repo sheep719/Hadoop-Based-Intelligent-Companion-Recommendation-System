@@ -47,9 +47,9 @@ import org.apache.hadoop.mapreduce.lib.output.TextOutputFormat;
  *
  * Internal stages under /companion/_tmp/dt=<dt>/:
  *   1. content_meta  : aggregate -> content_id, topic, positive_total
- *   2. cooccur_raw   : clean -> pairs/ (positive item pairs per user) + items/ (positive items)
- *   3. item_counts   : cooccur_raw/items -> item, positive_user_count
- *   4. similarity    : cooccur_raw/pairs + item_counts -> a, b, cos_similarity
+ *   2. cooccur_raw   : clean -> pairs-* (positive item pairs per user) + items-* (positive items)
+ *   3. item_counts   : cooccur_raw/items-* -> item, positive_user_count
+ *   4. similarity    : cooccur_raw/pairs-* + item_counts -> a, b, cos_similarity
  *   5. rank          : clean + profile + content_meta + similarity -> Top-N TSV
  */
 public final class RecommendJob {
@@ -138,7 +138,7 @@ public final class RecommendJob {
         counts.setOutputKeyClass(Text.class);
         counts.setOutputValueClass(Text.class);
         counts.setNumReduceTasks(1);
-        FileInputFormat.setInputPaths(counts, new Path(cooccurRaw + "/items/part-*"));
+        FileInputFormat.setInputPaths(counts, new Path(cooccurRaw + "/items-*"));
         FileOutputFormat.setOutputPath(counts, new Path(itemCounts));
         if (!JobSupport.waitForCompletion(counts, "RecommendJob/3-ItemCounts")) {
             System.exit(1);
@@ -156,7 +156,7 @@ public final class RecommendJob {
         sim.setOutputValueClass(Text.class);
         sim.setNumReduceTasks(1);
         sim.addCacheFile(new URI(itemCounts + "/part-r-00000#item_counts"));
-        FileInputFormat.setInputPaths(sim, new Path(cooccurRaw + "/pairs/part-*"));
+        FileInputFormat.setInputPaths(sim, new Path(cooccurRaw + "/pairs-*"));
         FileOutputFormat.setOutputPath(sim, new Path(similarity));
         if (!JobSupport.waitForCompletion(sim, "RecommendJob/4-Similarity")) {
             System.exit(1);

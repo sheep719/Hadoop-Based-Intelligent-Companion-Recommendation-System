@@ -31,7 +31,8 @@ import org.apache.hadoop.mapreduce.lib.output.TextOutputFormat;
  *
  * Usage: hadoop jar companion-clean-1.0.0-SNAPSHOT.jar com.companion.clean.CleanJob
  *        <raw_input> <clean_output>
- * Invalid rows are written to <clean_output>/invalid/part-* with the reason appended.
+ * Invalid rows are written to <clean_output>/invalid-m-* and invalid-r-* with the reason appended
+ * (Hadoop MultipleOutputs names files "<name>-<taskType>-<id>", not "<name>/part-*").
  * Duplicate event IDs keep the first occurrence by input offset; later copies are invalid.
  */
 public final class CleanJob {
