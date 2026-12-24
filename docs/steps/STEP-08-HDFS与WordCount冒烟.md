@@ -11,6 +11,20 @@
 
 ---
 
+## 0. 一键路径（推荐）
+
+在 **master** 上以 `hadoop` 用户执行：
+
+```bash
+curl -O http://192.168.88.1:8000/smoke-test.sh && bash smoke-test.sh
+```
+
+脚本自动完成：HDFS 创建/上传/查看/diff 下载/删除 → `fsck` 块与副本检查 → WordCount 提交到 YARN → 打印结果。看到 `=== SMOKE PASS ===` 且词频正确即通过。
+
+下方第 1–2 节是逐条手工命令与原理说明，供排障核对。
+
+---
+
 ## 1. HDFS 文件操作
 
 ### 1.1 查看集群与根目录

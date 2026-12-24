@@ -39,8 +39,8 @@
 | STEP-04 | 已完成 | 2026-12-24 | 三台 Hadoop 3.5.0 安装完成，hadoop-env.sh 绝对 JAVA_HOME |
 | STEP-05 | 已完成 | 2026-12-24 | 5 个核心配置分发，三台 md5 一致，XML 语法通过 |
 | STEP-06 | 已完成 | 2026-12-24 | NameNode 首次格式化完成，ClusterID 已记入 `docs/CLUSTER_BASELINE.md` |
-| STEP-07 | 进行中 | 2026-12-24 | 一键启动与进程校验脚本已备，待用户在 master 执行 |
-| STEP-08 | 待开始 | — | — |
+| STEP-07 | 已完成 | 2026-12-24 | 三台 jps 符合角色规划，Live datanodes=2，9870/8088 监听正常 |
+| STEP-08 | 进行中 | 2026-12-24 | HDFS + WordCount 冒烟脚本已备，待用户在 master 执行 |
 | STEP-09 | 待开始 | — | — |
 | STEP-10 | 待开始 | — | — |
 | STEP-11 | 待开始 | — | — |
