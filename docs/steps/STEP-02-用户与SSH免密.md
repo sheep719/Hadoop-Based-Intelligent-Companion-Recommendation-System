@@ -15,7 +15,31 @@
 
 ## 2. 操作步骤
 
-### 2.1 安装并启动 SSH（三台）
+> **推荐走一键脚本**（无剪贴板共享，命令手敲）。宿主机 HTTP 服务 `192.168.88.1:8000` 提供 `ssh-setup.sh` 与 `ssh-keys.sh`。
+
+### 2.0 一键方案
+
+**第一步：三台各装 SSH server**（每台手敲一条，输 hadoop 密码）：
+
+```
+curl -O http://192.168.88.1:8000/ssh-setup.sh && sudo bash ssh-setup.sh
+```
+
+看到 `SSH READY on master/node1/node2` 即成功。注意：命令不要在 `-s`，以便失败时能看到报错。
+
+**第二步：仅在 master，以 hadoop 用户执行**：
+
+```
+curl -O http://192.168.88.1:8000/ssh-keys.sh && bash ssh-keys.sh
+```
+
+脚本自动生成密钥、写入 known_hosts、分发公钥到三台（`ssh-copy-id` 会依次提示输入三台 hadoop 密码），最后自动跑 `BatchMode=yes` 免密验证。
+
+看到三行 `master -> master` / `node1 -> node1` / `node2 -> node2` 即完成，跳过下面 2.1–2.6。
+
+---
+
+### 2.1 安装并启动 SSH（三台，手动备选）
 
 ```bash
 sudo apt update
