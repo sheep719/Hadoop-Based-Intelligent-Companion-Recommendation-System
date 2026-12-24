@@ -8,6 +8,7 @@ import java.io.IOException;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.NullWritable;
 import org.apache.hadoop.io.Text;
 import org.apache.hadoop.mapreduce.Job;
 import org.apache.hadoop.mapreduce.Mapper;
@@ -49,7 +50,9 @@ public final class AggregateJob {
 
         job.setMapOutputKeyClass(Text.class);
         job.setMapOutputValueClass(AggregateWritable.class);
-        job.setOutputKeyClass(Text.class);
+        // Output key MUST be NullWritable: the TSV value already contains user_id and content_id.
+        // A non-null key would prepend "<key>\t" and shift every downstream column.
+        job.setOutputKeyClass(NullWritable.class);
         job.setOutputValueClass(Text.class);
         job.setNumReduceTasks(conf.getInt("companion.reducers", 2));
 
@@ -89,7 +92,7 @@ public final class AggregateJob {
     }
 
     public static final class AggregateReducer
-            extends Reducer<Text, AggregateWritable, Text, Text> {
+            extends Reducer<Text, AggregateWritable, NullWritable, Text> {
         @Override
         protected void reduce(Text key, Iterable<AggregateWritable> values, Context context)
                 throws IOException, InterruptedException {
@@ -101,7 +104,7 @@ public final class AggregateJob {
             for (AggregateWritable v : values) {
                 sum.merge(v);
             }
-            context.write(key, new Text(sum.getStats().toTsv(parts[0], parts[1])));
+            context.write(NullWritable.get(), new Text(sum.getStats().toTsv(parts[0], parts[1])));
             context.getCounter(Counters.AGGREGATE_GROUPS).increment(1);
         }
     }

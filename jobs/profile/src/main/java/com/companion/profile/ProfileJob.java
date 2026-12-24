@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.NullWritable;
 import org.apache.hadoop.io.Text;
 import org.apache.hadoop.mapreduce.Job;
 import org.apache.hadoop.mapreduce.Mapper;
@@ -55,7 +56,9 @@ public final class ProfileJob {
 
         job.setMapOutputKeyClass(Text.class);
         job.setMapOutputValueClass(ProfileWritable.class);
-        job.setOutputKeyClass(Text.class);
+        // Output key MUST be NullWritable: ProfileRow.toTsv() already starts with user_id.
+        // A non-null key would prepend "<key>\t" and shift every downstream column.
+        job.setOutputKeyClass(NullWritable.class);
         job.setOutputValueClass(Text.class);
         job.setNumReduceTasks(conf.getInt("companion.reducers", 2));
 
@@ -93,7 +96,7 @@ public final class ProfileJob {
     }
 
     public static final class ProfileReducer
-            extends Reducer<Text, ProfileWritable, Text, Text> {
+            extends Reducer<Text, ProfileWritable, NullWritable, Text> {
         private String version;
         private String generatedAt;
 
@@ -112,7 +115,7 @@ public final class ProfileJob {
                 sum.merge(v);
             }
             ProfileRow row = sum.getBuilder().build(key.toString(), version, generatedAt);
-            context.write(key, new Text(row.toTsv()));
+            context.write(NullWritable.get(), new Text(row.toTsv()));
             context.getCounter(Counters.PROFILE_USERS).increment(1);
         }
     }
