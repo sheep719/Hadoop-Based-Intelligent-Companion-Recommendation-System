@@ -11,7 +11,23 @@
 
 ## 1. 操作步骤
 
-### 1.1 安装（三台都做）
+> **推荐走一键脚本**（无剪贴板共享，命令手敲）。宿主机 HTTP 服务 `192.168.88.1:8000` 提供 `jdk-setup.sh`。
+
+### 1.0 一键方案（三台各执行一次）
+
+在每台虚拟机以 `hadoop` 用户手敲：
+
+```
+curl -O http://192.168.88.1:8000/jdk-setup.sh && sudo bash jdk-setup.sh
+```
+
+脚本自动完成：apt 安装 OpenJDK 17 → `readlink -f` 实测真实路径 → 写入 `/home/hadoop/.bashrc`（显式避开 sudo 下 `~` 指向 `/root` 的坑）→ 幂等追加，不重复写 → 输出 `JDK READY` 和 `java -version`。
+
+三台都看到 `JDK READY on xxx: JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64` 即完成，跳过下面 1.1–1.3。
+
+---
+
+### 1.1 安装（三台都做，手动备选）
 
 ```bash
 sudo apt update
