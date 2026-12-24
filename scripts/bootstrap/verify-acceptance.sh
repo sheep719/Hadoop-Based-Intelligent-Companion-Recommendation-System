@@ -44,31 +44,44 @@ check_contains() {
 }
 
 manifest_value() {
-  hdfs dfs -cat "$ROOT/_meta/_MANIFEST.json" | tr -d ' \n' \
-    | sed -E "s/.*\"$1\":([0-9]+).*/\1/"
+  local v
+  v=$(hdfs dfs -cat "$ROOT/_meta/_MANIFEST.json" | tr -d ' \n' \
+    | sed -E "s/.*\"$1\":([0-9]+).*/\1/")
+  if [[ ! "$v" =~ ^[0-9]+$ ]]; then
+    echo "[ERROR] manifest field missing or non-numeric: $1" >&2
+    return 1
+  fi
+  printf '%s' "$v"
 }
 
 echo "=== [1/4] Cluster layer ==="
-JPS=$(jps | awk '{print $2}' | sort | uniq -c)
+# jps only lists local JVMs; aggregate across all three nodes over passwordless SSH.
+JPS=$(for h in master node1 node2; do
+        ssh -o BatchMode=yes -o StrictHostKeyChecking=no "$h" jps 2>/dev/null | awk '{print $2}'
+      done | sort | uniq -c)
 for role in NameNode ResourceManager SecondaryNameNode; do
   COUNT=$(printf '%s\n' "$JPS" | awk -v r="$role" '$2 == r {print $1}')
-  check_eq "jps $role" "${COUNT:-0}" "1"
+  check_eq "jps $role (3 nodes)" "${COUNT:-0}" "1"
 done
 for role in DataNode NodeManager; do
   COUNT=$(printf '%s\n' "$JPS" | awk -v r="$role" '$2 == r {print $1}')
-  check_eq "jps $role" "${COUNT:-0}" "2"
+  check_eq "jps $role (3 nodes)" "${COUNT:-0}" "2"
 done
-LIVE=$(hdfs dfsadmin -report 2>/dev/null | sed -nE 's/.*Live datanodes \(([0-9]+)\).*/\1/p' | head -1)
+LIVE=$(hdfs dfsadmin -report 2>/dev/null | awk '
+  match($0, /Live datanodes \([0-9]+\)/) {
+    s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); print s
+  }')
 check_eq "Live datanodes" "${LIVE:-0}" "2"
+# Hadoop Web UIs redirect "/" to their status page; follow redirects.
 for port in 9870 8088; do
-  CODE=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://master:${port}/" || true)
+  CODE=$(curl --noproxy '*' -sL -o /dev/null -w '%{http_code}' "http://master:${port}/" || true)
   check_eq "Web UI :$port" "$CODE" "200"
 done
 
 echo "=== [2/4] Data layer ==="
 RAW="$ROOT/raw/dt=$DT/events.jsonl"
 CLEAN="$ROOT/clean/dt=$DT"
-EXPECTED_RAW=$(manifest_value total_count)
+EXPECTED_RAW=$(manifest_value event_count)
 EXPECTED_CLEAN=$(manifest_value clean_count)
 EXPECTED_INVALID=$(manifest_value injected_dirty_count)
 EXPECTED_USERS=$(manifest_value user_count)
@@ -101,7 +114,8 @@ check_contains "metrics quality_gate PASS" "$METRICS" '"quality_gate": "PASS"'
 check_contains "metrics violations empty" "$METRICS" '"violations": {}'
 check_contains "metrics coverage 1.0" "$METRICS" '"coverage": 1.0'
 
-SAMPLE_USER=$(hdfs dfs -cat "$PROFILE/part-*" | head -1 | cut -f1)
+# Consume the full stream so hdfs dfs -cat does not hit SIGPIPE on early close.
+SAMPLE_USER=$(hdfs dfs -cat "$PROFILE/part-*" | awk 'NR == 1 { print $1 }')
 if [ -n "$SAMPLE_USER" ]; then
   if bash "$BIN/query_profile.sh" --user "$SAMPLE_USER" --dt "$DT" --format json >/dev/null; then
     echo "[PASS] query_profile.sh json ($SAMPLE_USER)"
