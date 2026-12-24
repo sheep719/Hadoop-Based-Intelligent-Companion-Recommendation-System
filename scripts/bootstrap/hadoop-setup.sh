@@ -45,6 +45,7 @@ export PATH=$HADOOP_HOME/bin:$HADOOP_HOME/sbin:$PATH
 export HADOOP_LOG_DIR=/home/hadoop/logs
 EOF
 
+mkdir -p /home/hadoop/logs
 if ! grep -q '^export HADOOP_HOME=' ~/.bashrc; then
   cat /tmp/hadoop-bashrc.snippet >> ~/.bashrc
 fi
@@ -52,7 +53,7 @@ source ~/.bashrc
 
 echo ">>> Distributing to node1 / node2..."
 for h in node1 node2; do
-  ssh "$h" "mkdir -p ${APP_DIR}"
+  ssh "$h" "mkdir -p ${APP_DIR} /home/hadoop/logs"
   scp -rq "${HADOOP_DIR}" "hadoop@${h}:${APP_DIR}/"
   scp -q /tmp/hadoop-bashrc.snippet "hadoop@${h}:/tmp/"
   ssh "$h" "grep -q '^export HADOOP_HOME=' ~/.bashrc || cat /tmp/hadoop-bashrc.snippet >> ~/.bashrc"
