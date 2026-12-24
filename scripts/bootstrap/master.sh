@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bootstrap master node: switch DHCP -> static IP, auto-detect NIC and gateway.
-# Usage (inside VM): curl -s http://192.168.88.1:8000/master.sh | sudo bash
+# Usage (inside VM): curl http://192.168.88.1:8000/master.sh | sudo bash
 set -euo pipefail
 
 TARGET_IP="192.168.88.10"

@@ -53,19 +53,19 @@
 ### master 上敲
 
 ```bash
-curl -sO http://192.168.88.1:8000/master.sh && sudo bash master.sh
+curl -O http://192.168.88.1:8000/master.sh && sudo bash master.sh
 ```
 
 ### node1 上敲
 
 ```bash
-curl -sO http://192.168.88.1:8000/node1.sh && sudo bash node1.sh
+curl -O http://192.168.88.1:8000/node1.sh && sudo bash node1.sh
 ```
 
 ### node2 上敲
 
 ```bash
-curl -sO http://192.168.88.1:8000/node2.sh && sudo bash node2.sh
+curl -O http://192.168.88.1:8000/node2.sh && sudo bash node2.sh
 ```
 
 `sudo` 会提示输入 `hadoop` 用户密码，输入即可（密码不回显，正常）。
@@ -187,6 +187,7 @@ sudo netplan apply
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
+| 命令执行后直接回提示符、零输出 | curl 静默失败（常见于 DHCP 刚续租、链路未稳） | 命令里不要加 `-s`，重跑一次即可看到真实报错 |
 | curl 连接失败/超时 | Windows 防火墙拦了 8000 端口 | 管理员运行 `allow-http-8000.ps1` 后重试 |
 | `curl: command not found` | 最小化安装没 curl | 用第 2 步的 wget 或 Python3 方案 |
 | `Detected NIC=` 为空 | 默认路由异常 | 把 `ip route` 输出发我 |
