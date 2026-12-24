@@ -31,11 +31,23 @@
 }
 ```
 
-## 待最终确认项
+## 最终验收结果（2026-12-24）
 
-- [ ] 执行 `bash /home/hadoop/scripts/verify-acceptance.sh 2026-12-16`（只读验收）
-- [ ] 执行 `bash /home/hadoop/scripts/verify-acceptance.sh 2026-12-16 --rerun`（幂等重跑与 md5 对比）
-- [ ] 本地仓库三面审计（当前树 / 全历史 / refs）干净，推送到远端
+`bash /home/hadoop/scripts/verify-acceptance.sh 2026-12-16 --rerun` → `=== ACCEPTANCE PASS dt=2026-12-16 ===`
+
+| 层 | 结果 |
+| --- | --- |
+| 集群层 | 三节点 jps 角色计数全部匹配；Live datanodes=2；Web UI 9870/8088 = 200 |
+| 数据层 | raw=19600、clean=19200、invalid=400；2 副本、HEALTHY |
+| 计算层 | aggregate=18310、profile=1000、recommend=5000；metrics PASS / violations 空 / coverage 1.0 |
+| 查询脚本 | `query_profile.sh`、`query_recommend.sh` JSON 查询 PASS；返回码 0/2/3 校验 PASS |
+| 幂等性 | 重跑前后 recommend 分区 md5 均为 `93238e8ec34606bb182a408d25416662` |
+
+### 完成清单
+
+- [x] `verify-acceptance.sh 2026-12-16` 只读验收
+- [x] `verify-acceptance.sh 2026-12-16 --rerun` 幂等重跑与 md5 对比
+- [x] 本地仓库三面审计（当前树 / 全历史 / refs）干净并推送
 
 ## 备注
 
