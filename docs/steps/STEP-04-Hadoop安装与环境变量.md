@@ -11,7 +11,21 @@
 
 ## 1. 操作步骤
 
-### 1.1 下载（master，hadoop 用户）
+> **推荐走一键脚本**（无剪贴板共享，命令手敲）。宿主机已预下载 Hadoop 3.5.0 并通过 `192.168.88.1:8001` 提供，虚拟机走局域网拉取，不用连外网。
+
+### 1.0 一键方案（仅在 master 执行一次，hadoop 用户）
+
+```
+curl -O http://192.168.88.1:8000/hadoop-setup.sh && bash hadoop-setup.sh
+```
+
+脚本自动完成：从 `8001` 拉取安装包 → 字节数与 tar 完整性校验 → 解压到 `/home/hadoop/app/hadoop` → 实测 JAVA_HOME 并写入 `hadoop-env.sh`（绝对路径）→ 写 `.bashrc` → `scp -r` 分发到 node1/node2 并配好环境变量 → 三台 `hadoop version` 验证。
+
+看到三行 `master -> Hadoop 3.5.0` / `node1 -> Hadoop 3.5.0` / `node2 -> Hadoop 3.5.0` 即完成，跳过下面 1.1–1.7。
+
+---
+
+### 1.1 下载（master，hadoop 用户，手动备选）
 
 ```bash
 cd /home/hadoop
