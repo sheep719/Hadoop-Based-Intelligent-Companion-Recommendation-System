@@ -20,6 +20,10 @@ public final class Paths {
         return ROOT + "/_meta/" + fileName;
     }
 
+    public static String tmp(String stage, String dt) {
+        return ROOT + "/_tmp/dt=" + requireDate(dt) + "/" + stage;
+    }
+
     private static String requireDate(String dt) {
         if (dt == null || !dt.matches("\\d{4}-\\d{2}-\\d{2}")) {
             throw new IllegalArgumentException("dt must be yyyy-MM-dd, got: " + dt);
