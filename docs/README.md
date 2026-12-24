@@ -43,8 +43,8 @@
 | STEP-08 | 已完成 | 2026-12-24 | HDFS 读写/副本与 WordCount 冒烟通过，SMOKE PASS |
 | STEP-09 | 已完成 | 2026-12-24 | Maven 5 模块骨架 + common 公共类与 9 个单元测试，构建通过 |
 | STEP-10 | 已完成 | 2026-12-24 | HDFS 行数 19600、2 副本、Status HEALTHY，字典与清单已入 `_meta` |
-| STEP-11 | 进行中 | 2026-12-24 | 4 个作业实现与 25 个单测通过、shaded jar 已构建；待用户在 master 部署并跑通链路 |
-| STEP-12 | 待开始 | — | — |
+| STEP-11 | 已完成 | 2026-12-24 | 4 作业 5 阶段全链路跑通，19200/400/1000/5000 断言通过，`quality_gate: PASS` |
+| STEP-12 | 进行中 | 2026-12-24 | 查询与验收脚本、文档收口完成；待用户执行只读与 `--rerun` 验收 |
 
 状态取值：`待开始` / `进行中` / `已完成` / `阻塞`。
 
@@ -55,6 +55,7 @@
 - [技术设计（模块 M0–M7、数据契约、架构）](./TECHNICAL_DESIGN.md)
 - [项目计划（S0–S5、WBS、风险）](./PROJECT_PLAN.md)
 - [环境与配置速查表](./reference/ENVIRONMENT.md) — IP、端口、路径、配置值一页纸汇总
+- [验收记录](./ACCEPTANCE_RECORD.md) — 各层实测结果与 metrics 快照
 
 ---
 
